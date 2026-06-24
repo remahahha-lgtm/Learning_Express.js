@@ -5,29 +5,20 @@ import userRouter from "./routes/users.js";
 import logger from "./Middleware/logger.js";
 import errorHandler from "./Middleware/errorHandler.js";
 import notFound from "./Middleware/notFound.js";
-import pool from "./dbContext/db.js";
+// import pool from "./dbContext/db.js";
+import config from "./config/config.js";
 const PORT = process.env.PORT || 3000;
+import db from "./models/index.js";
 const app = express();
 
-pool
-  .connect()
-  .then(() => console.log("Connected to Postgresql"))
-  .catch((err) => console.log(err));
-//Setup static
-// app.use(express.static(path.join(__dirname, 'public')));
+try {
+  await db.sequelize.authenticate();
+  console.log("Connected to PostgreSQL");
+} catch (err) {
+  console.error("Connection failed:", err);
+}
+await db.sequelize.sync();
 
-// const homePage = (req, res) => {
-//   const filePath = path.join(__dirname, 'public', 'index.html');
-//   res.sendFile(filePath, (err) => {
-//     if (err) {
-//       console.error(err);
-//       res.status(500).send('Error loading page');
-//     }
-//   });
-// };
-
-// app.get('/', homePage);
-//Body Parser Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 //Register Logger

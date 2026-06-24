@@ -1,77 +1,69 @@
-import pool from "../dbContext/db.js";
+import {
+  GetAllPosts,
+  GetPostById,
+  CreatePost,
+  UpdatePost,
+  DeletePost,
+  GetPostsByUserId
+} from "../Service/postService.js";
 //get all posts with optional limit query parameter
 //route: GET /api/posts?limit={}
 const getPosts = async (req, res, next) => {
-  const limit = parseInt(req.query.limit);
-  if (!isNaN(limit) && limit > 0) {
-    const posts = await pool.query("SELECT * FROM posts ORDER BY id LIMIT $1", [
-      limit,
-    ]);
-    res.status(200).json(posts.rows);
-  } else {
-    const posts = await pool.query("SELECT * FROM posts ORDER BY id");
-    res.status(200).json(posts.rows);
+  try {
+    const userId = req.query.userId ? Number(req.query.userId) : null;
+    const limit = req.query.limit ? Number(req.query.limit) : null;
+    const posts = await GetAllPosts(userId, limit);
+    res.status(200).json(posts);
+  } catch (err) {
+    next(err);
   }
 };
 
 //get post by id
 //route: GET /api/posts/:id
 const getPostById = async (req, res, next) => {
-  const id = parseInt(req.params.id);
-  const post = await pool.query("SELECT * FROM posts WHERE id = $1", [id]);
-  if (post.rows[0]) {
-    return res.status(200).json(post.rows[0]);
+  const Id = parseInt(req.params.id);
+  try {
+    const result = await GetPostById(Id);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
   }
-  const error = new Error(`Post with Id: ${id} not found`);
-  error.status = 404;
-  return next(error);
+};
+
+const getPostsByUserId = async (req, res, next) => {
+  try {
+    const posts = await postService.GetPostsByUserId(req.params.userId);
+    res.json(posts);
+  } catch (err) {
+    next(err);
+  }
 };
 
 //create post
 //route: POST   /api/posts
 const createPost = async (req, res, next) => {
-  const { title } = req.body;
-  if (!title) {
-    const error = new Error(`Title is required`);
-    error.status = 400;
-    return next(error);
+  const { userId, title } = req.body;
+  try {
+    const result = await CreatePost(userId, title);
+    res.status(201).json(result);
+  } catch (err) {
+    next(err);
   }
-  const newPost = {
-    title: title,
-  };
-  const result = await pool.query(
-    "INSERT INTO posts(title) VALUES($1) RETURNING *",
-    [title],
-  );
-
-  res.status(201).json(result.rows[0]);
 };
 
 //update post
 //route: PUT    /api/posts/:id
 const updatePost = async (req, res, next) => {
-  console.log(req.body);
   const id = parseInt(req.params.id);
   const { title } = req.body;
 
-  if (!title) {
-    const error = new Error("Title is required");
-    error.status = 400;
-    return next(error);
+  try {
+    const result = await UpdatePost(id, title);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
   }
-
-  const result = await pool.query(
-    "UPDATE posts SET title = $1 WHERE id = $2 RETURNING *",
-    [title, id],
-  );
-
-  if (result.rows.length === 0) {
-    const error = new Error(`Post with Id: ${id} not found`);
-    error.status = 404;
-    return next(error);
-  }
-
-  res.status(200).json(result.rows[0]);
 };
 
 //delete post by id
@@ -79,18 +71,12 @@ const updatePost = async (req, res, next) => {
 const deletePost = async (req, res, next) => {
   const id = parseInt(req.params.id);
 
-  const result = await pool.query(
-    "DELETE FROM posts WHERE id = $1 RETURNING *",
-    [id],
-  );
-
-  if (result.rows.length === 0) {
-    const error = new Error(`Post with Id: ${id} not found`);
-    error.status = 404;
-    return next(error);
+  try {
+    const result = await DeletePost(id);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
   }
-
-  res.status(200).json({ message: "Post deleted" });
 };
 
-export { getPosts, getPostById, createPost, updatePost, deletePost };
+export { getPosts, getPostById, createPost, updatePost, deletePost, getPostsByUserId };
